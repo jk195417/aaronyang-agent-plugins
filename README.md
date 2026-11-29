@@ -35,7 +35,7 @@ Planned plugins are tracked as [issues labeled `roadmap`](https://github.com/jk1
 2. Turn on Sync automatically. Automatic sync needs the Claude GitHub App to have access to this repo; when prompted, grant access and select only the repos you need.
 3. In the marketplace list, add each plugin you want.
 
-Claude Code on Windows and Mac (desktop app and terminal, v2.1.273 or later, signed in with a claude.ai account) syncs your account's plugins at each start; right after installing, it can take two starts to show up. Claude Code in WSL, or signed in with an API key or Bedrock, does not sync: use the CLI below there, and never install the same plugin both ways, or its skills appear twice.
+Claude Code on Windows, Mac and WSL (desktop app and terminal, v2.1.273 or later, signed in with a claude.ai account) syncs your account's plugins at each start; right after installing, it can take two starts to show up. Claude Code signed in with an API key or Bedrock does not sync: use the CLI below there, and never install the same plugin both ways, or its skills appear twice.
 
 ### Claude Code (CLI)
 
@@ -104,7 +104,7 @@ for p in plugins/*; do claude plugin validate "$p"; done
 
 When a plugin's content changes, bump its `version`. After merging, plugins installed from claude.ai sync by themselves and a restart of Claude Code picks up the new version; if not, open claude.ai Plugins → Add → Manage marketplaces and choose Check for updates on this marketplace. A new plugin has to be added in claude.ai once.
 
-CLI installs (for example in WSL) need a manual refresh; `autoUpdate` has been seen to leave the local marketplace clone on an old commit:
+CLI installs need a manual refresh; `autoUpdate` has been seen to leave the local marketplace clone on an old commit:
 
 ```bash
 claude plugin marketplace update aaronyang-agent-plugins
