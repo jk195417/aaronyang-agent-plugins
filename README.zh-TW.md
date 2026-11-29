@@ -35,7 +35,7 @@ Skill 名稱都加上 `aaronyang-` 前綴，因為個人 skill 資料夾、claud
 2. 開啟「自動同步」。要自動同步，GitHub 上的 Claude GitHub App 要能存取這個 repo；畫面提示時按「授予存取權」，只勾需要的 repo 即可。
 3. 在市集清單裡把要用的 plugin 逐個按「新增」。
 
-Windows、Mac 的 Claude Code（桌面 app 與終端機，v2.1.273 以上、用 claude.ai 帳號登入）每次啟動時會同步帳號裡的 plugin；剛裝好時可能要啟動兩次才看得到。WSL、用 API key 或 Bedrock 登入的 Claude Code 不會同步，改用下面的 CLI 安裝，兩種不要同時裝同一個 plugin，以免 skill 出現兩次。
+Windows、Mac、WSL 的 Claude Code（桌面 app 與終端機，v2.1.273 以上、用 claude.ai 帳號登入）每次啟動時會同步帳號裡的 plugin；剛裝好時可能要啟動兩次才看得到。用 API key 或 Bedrock 登入的 Claude Code 不會同步，改用下面的 CLI 安裝，兩種不要同時裝同一個 plugin，以免 skill 出現兩次。
 
 ### Claude Code（CLI）
 
@@ -104,7 +104,7 @@ for p in plugins/*; do claude plugin validate "$p"; done
 
 改了 plugin 內容要升 `version`。merge 之後，從 claude.ai 安裝的會自動同步，重開 Claude Code 就是新版；沒更新的話，到 claude.ai 外掛程式 → 新增 → 管理市集，對這個市集按「檢查更新」。新增的 plugin 要在 claude.ai 另外按「新增」。
 
-用 CLI 安裝的（例如 WSL）要手動更新；`autoUpdate` 曾經沒更新本機的 marketplace 副本：
+用 CLI 安裝的要手動更新；`autoUpdate` 曾經沒更新本機的 marketplace 副本：
 
 ```bash
 claude plugin marketplace update aaronyang-agent-plugins
