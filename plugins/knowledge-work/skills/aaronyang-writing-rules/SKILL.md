@@ -29,6 +29,12 @@ Scope follows audience: personal (user level), team (repo level, shared through 
 
 When a plugin's content changes, bump its `version` in `plugin.json`: installs are pinned to the version, so an unchanged version never reaches people who already installed it. Once a skill ships in a plugin, remove any local copy of it (single source of truth).
 
+Prefer the cross-tool standards, so one file serves Claude Code, Codex, Copilot and others:
+
+- Folder and repo rules go in `AGENTS.md`. Keep a tree on one file name: Claude Code skips every `AGENTS.md` once it finds a `CLAUDE.md` in the working directory or above (the user-level `~/.claude/CLAUDE.md` does not count).
+- Skills use the [Agent Skills](https://agentskills.io) format and ship in a plugin that carries both manifests: `plugin.json` ([Agent Plugins](https://agent-plugins.org)) and `.claude-plugin/plugin.json` (Claude Code reads only this one).
+- Claude Code does not read `.agents/` (Codex reads `.agents/skills`). A skill that must live in a folder goes in `.claude/skills`, or in `.agents/skills` with `.claude/skills` linked to it where links are reliable (a git repo, not a synced drive).
+
 ## Process
 
 1. Name the behavior gap: what goes wrong today without the rule? No gap, no rule.
