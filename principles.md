@@ -17,5 +17,5 @@ Shared, always-on principles. Import this file from your own instruction file (e
 
 - Less is more: keep only what changes behavior.
 - Pointers, not copies: record where knowledge lives (single source of truth) and load details on demand.
-- Before writing or editing rules, memories, or skills, follow the aaronyang-writing-rules skill (writing-rules plugin).
+- Before writing or editing rules, memories, or skills, follow the aaronyang-writing-rules skill (knowledge-work plugin).
 - In notes and articles, cite sources as a numbered References section with [n] markers in the text.
