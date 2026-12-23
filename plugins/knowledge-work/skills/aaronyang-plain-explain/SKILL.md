@@ -23,7 +23,7 @@ For many concepts, use a table with columns: term, plain explanation, analogy (a
 
 ## Grounding
 
-- Mark where each claim comes from (observed, from a reference, inferred, model knowledge) and whether it is verified.
+- At the end, list once the claims that are inferred, from model knowledge, or unverified; do not label every line.
 - Cite sources as a numbered References section, with [n] markers in the text.
 - Reply in the language the user writes in.
 
