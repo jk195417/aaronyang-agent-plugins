@@ -69,7 +69,7 @@ Plugin 只有方法和程式；個人設定與資料都放在 plugin 以外，�
 | Plugin | 要設定什麼 | 放在哪 |
 |---|---|---|
 | `knowledge-work` | 知識庫與反省佇列在哪（例如 Notion 的資料庫） | 自己的 `~/.claude/CLAUDE.md`，例如「知識庫在 Notion『知識庫』頁」「反省佇列：Notion『反省佇列』資料庫」 |
-| `gmail-tools` | Google Cloud OAuth 用戶端、要抓的寄件人、PDF 密碼、匯出位置 | home 資料夾：plugin 設定 `home`，或環境變數 `GMAIL_TOOLS_HOME`，預設 `~/.config/gmail-tools`。OAuth 申請步驟見 [setup.md](plugins/gmail-tools/skills/aaronyang-gmail-pdf-archive/references/setup.md)；密碼自己填進 `.env` |
+| `gmail-tools` | 自己的 Google Cloud OAuth 用戶端（每個人各自申請，免費，用 Personal 模式）、要抓的寄件人、PDF 密碼、匯出位置 | home 資料夾：plugin 設定 `home`，或環境變數 `GMAIL_TOOLS_HOME`，預設 `~/.config/gmail-tools`。OAuth 申請步驟見 [setup.md](plugins/gmail-tools/skills/aaronyang-gmail-pdf-archive/references/setup.md)；密碼自己填進 `.env` |
 | `ms-atwork` | 文件下載到哪（`.env` 的 `MS_OUTPUT_DIR`）、要抓的報表（`reports.toml`） | home 資料夾：plugin 設定 `home`，或 `MS_ATWORK_HOME`，預設 `~/.config/ms-atwork`。只支援 Windows＋Edge；網站介面語言要是英文；登入由你自己完成 |
 | `file-archiving` | 你的資料夾地圖、命名格式 | 要整理的資料夾裡的 `AGENTS.md` 或 `CLAUDE.md` |
 

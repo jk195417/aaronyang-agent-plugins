@@ -69,7 +69,7 @@ Plugins hold only the method and the code. Your settings and data live outside t
 | Plugin | What to set | Where |
 |---|---|---|
 | `knowledge-work` | Where your knowledge base and reflection queue are (for example Notion databases) | Your own `~/.claude/CLAUDE.md`, for example "Knowledge base: the Notion page *Knowledge*" and "Reflection queue: the Notion database *Reflection queue*" |
-| `gmail-tools` | A Google Cloud OAuth client, the senders to collect, PDF passwords, the export folder | A home folder: the plugin's `home` setting, or `GMAIL_TOOLS_HOME`, default `~/.config/gmail-tools`. OAuth steps: [setup.md](plugins/gmail-tools/skills/aaronyang-gmail-pdf-archive/references/setup.md). Type passwords into `.env` yourself |
+| `gmail-tools` | Your own Google Cloud OAuth client (one per person, free, Personal mode), the senders to collect, PDF passwords, the export folder | A home folder: the plugin's `home` setting, or `GMAIL_TOOLS_HOME`, default `~/.config/gmail-tools`. OAuth steps: [setup.md](plugins/gmail-tools/skills/aaronyang-gmail-pdf-archive/references/setup.md). Type passwords into `.env` yourself |
 | `ms-atwork` | Where documents go (`MS_OUTPUT_DIR` in `.env`) and which reports to fetch (`reports.toml`) | A home folder: the plugin's `home` setting, or `MS_ATWORK_HOME`, default `~/.config/ms-atwork`. Windows and Edge only; the site's UI language must be English; you sign in yourself |
 | `file-archiving` | Your folder map and naming format | `AGENTS.md` or `CLAUDE.md` in the folder being organized |
 
