@@ -2,11 +2,18 @@
 
 ## 1. Google OAuth client
 
-1. In a Google Cloud project, enable the Gmail API and create an OAuth client of type "Desktop app".
-2. Save its JSON as `credentials.json` in the home folder.
-3. If the OAuth consent screen is in testing, add your Gmail address as a test user. Authorization then expires after about 7 days and the script opens the browser again.
+Everyone sets up their own Google Cloud project and OAuth client. Never share `credentials.json`: a Personal client only accepts the Google account that created it, and any other account gets `client_user_mismatch`.
 
-The first download opens a browser and writes `token.json` (read-only `gmail.readonly`). The filters skill uses the same `credentials.json` with its own `token_filters.json`.
+1. Sign in to the Google account whose mail you want to manage and open <https://console.cloud.google.com/auth/overview/personal>. [Personal mode](https://support.google.com/cloud/answer/15549945) needs no app verification and has no test-user list or 7-day expiry.
+2. Create a client of type "Desktop app", named after the computer (for example `gmail-tools-mac`). Leave the option for use by AI agents off; these scripts call the Gmail API directly. Google creates the project and picks its ID; an existing project cannot be switched to Personal mode.
+3. Download the JSON and save it as `credentials.json` in the home folder. Create one client per computer.
+4. Select that project and enable the Gmail API: <https://console.cloud.google.com/apis/library/gmail.googleapis.com>. No billing account is needed.
+
+The first download opens a browser and writes `token.json` (read-only `gmail.readonly`). The filters skill uses the same `credentials.json` with its own `token_filters.json`, so it asks once more.
+
+Every agent on the computer (Claude Code, Antigravity and others) uses the same home folder, so set up and sign in once per computer, not once per agent.
+
+**Changing to another client or project:** a token keeps working with the client that issued it, so replacing `credentials.json` alone changes nothing. Rename the old `credentials.json`, `token.json` and `token_filters.json`, add the new `credentials.json`, then run each tool once to sign in. Delete the old project only after both work.
 
 ## 2. targets.toml
 
