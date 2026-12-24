@@ -8,10 +8,11 @@
     uv run download.py --stage docs,tax       # only these stages
     uv run download.py --refresh-grants       # regenerate the grant detail PDFs
     uv run download.py --home PATH            # home folder (default $MS_ATWORK_HOME or ~/.config/ms-atwork)
+    uv run download.py --browser chrome       # browser: edge, chrome, or executable path (default: auto)
 
 Stages: docs tax plan reports grants (the manifest is rebuilt at the end of every run).
 The output folder and report IDs come from <home>/.env and <home>/reports.toml.
-The user signs in by hand in the Edge window; the session cookie stays in memory only.
+The user signs in by hand in the browser window; the session cookie stays in memory only.
 """
 from __future__ import annotations
 
@@ -25,17 +26,12 @@ import sys
 import time
 import zipfile
 from datetime import date
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from urllib.parse import parse_qs, unquote, urlparse
-
-from playwright.sync_api import sync_playwright
 
 import browser as b
 import config
 
-# Set in main() once the home folder is known.
-ROOT: Path
-LEDGER: Path
 SERVLET = "https://atwork.morganstanley.com/solium/servlet/"
 UI = SERVLET + "ui/"
 DL_PATTERN = "**/userCommonPrivateDynamicFileDownload.do*"
@@ -90,6 +86,11 @@ def safe_name(name: str) -> str:
     return name or "unnamed"
 
 
+def norm_rel(path: str) -> str:
+    """Normalize relative paths stored in the ledger to POSIX '/' across OSes."""
+    return path.replace("\\", "/")
+
+
 def filename_from(headers: dict, url: str = "", fallback: str = "") -> str:
     cd = headers.get("content-disposition", "")
     m = re.search(r"filename\*\s*=\s*[^']*''([^;]+)", cd, re.I)
@@ -114,9 +115,11 @@ def check_file(data: bytes, headers: dict, label: str) -> None:
 
 
 class Store:
-    def __init__(self):
-        ROOT.mkdir(parents=True, exist_ok=True)
-        self.items: dict = json.loads(LEDGER.read_text("utf-8")) if LEDGER.exists() else {}
+    def __init__(self, root: Path):
+        self.root = root
+        self.ledger = root / ".download_state.json"
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.items: dict = json.loads(self.ledger.read_text("utf-8")) if self.ledger.exists() else {}
         self.failures: list[str] = []
         self.dups: list[str] = []
         self.new = 0
@@ -126,17 +129,17 @@ class Store:
         it = self.items.get(key)
         if not it:
             return False
-        p = ROOT / it["path"]
+        p = self.root / norm_rel(it["path"])
         return p.exists() and p.stat().st_size == it["size"]
 
     def flush(self) -> None:
-        tmp = LEDGER.with_suffix(".tmp")
+        tmp = self.ledger.with_suffix(".tmp")
         tmp.write_text(json.dumps(self.items, ensure_ascii=False, indent=1), "utf-8")
-        tmp.replace(LEDGER)
+        tmp.replace(self.ledger)
 
     def write(self, folder: str, name: str, data: bytes) -> tuple[Path, bool]:
         """依檔名存檔；同名同內容視為重複，同名不同內容加 _2、_3。回傳 (路徑, 是否重複)。"""
-        d = ROOT / folder
+        d = self.root / norm_rel(folder)
         d.mkdir(parents=True, exist_ok=True)
         stem, suffix = Path(name).stem, Path(name).suffix
         digest = hashlib.sha256(data).digest()
@@ -154,9 +157,10 @@ class Store:
 
     def record(self, key, folder, name, data, doc_type, doc_date="", posted="", source=""):
         path, dup = self.write(folder, name, data)
-        rel = str(path.relative_to(ROOT))
+        rel = path.relative_to(self.root).as_posix()
+        category = PurePosixPath(norm_rel(folder)).parts[0]
         self.items[key] = {
-            "category": folder.split("\\")[0], "type": doc_type, "doc_date": doc_date, "posted": posted,
+            "category": category, "type": doc_type, "doc_date": doc_date, "posted": posted,
             "path": rel, "size": path.stat().st_size, "source": source,
         }
         self.flush()
@@ -172,33 +176,47 @@ class Store:
         log("! 失敗 " + msg)
 
     def write_manifest(self) -> None:
-        rows = sorted(self.items.values(), key=lambda r: (r["category"], r["type"], r["doc_date"], r["path"]))
-        with (ROOT / "manifest.csv").open("w", newline="", encoding="utf-8-sig") as fh:
+        rows = sorted(
+            self.items.values(),
+            key=lambda r: (r["category"], r["type"], r["doc_date"], norm_rel(r["path"])),
+        )
+        with (self.root / "manifest.csv").open("w", newline="", encoding="utf-8-sig") as fh:
             w = csv.writer(fh)
             w.writerow(["分類", "文件類型", "文件日期", "張貼日期", "檔名", "大小", "來源"])
             for r in rows:
-                w.writerow([r["category"], r["type"], r["doc_date"], r["posted"], Path(r["path"]).name, r["size"], r["source"]])
+                w.writerow([
+                    r["category"],
+                    r["type"],
+                    r["doc_date"],
+                    r["posted"],
+                    PurePosixPath(norm_rel(r["path"])).name,
+                    r["size"],
+                    r["source"],
+                ])
 
 
 class Site:
-    def __init__(self, pw, store: Store):
+    def __init__(self, pw, store: Store, browser_choice: str | None = None):
         self.pw = pw
         self.store = store
-        b.ensure_browser()
-        self.ctx = pw.chromium.connect_over_cdp(b.CDP_URL).contexts[0]
-        self.page = b.wait_for_login(self.ctx)
-        self._require_english()
-        self.page.set_default_timeout(TIMEOUT_MS)
-        self.captured: list[str] = []
-        self.ctx.route(DL_PATTERN, self._capture)
         self._hb = None
         self._hc = None
+        self.ctx, self.browser = b.open_browser(pw, browser_choice)
+        try:
+            self.page = b.wait_for_login(self.ctx)
+            self._require_english()
+            self.page.set_default_timeout(TIMEOUT_MS)
+            self.captured: list[str] = []
+            self.ctx.route(DL_PATTERN, self._capture)
+        except BaseException:
+            self.ctx.close()
+            raise
 
     def _require_english(self):
         # 選擇器、日期格式和下載記錄的鍵值都依賴英文介面；其他語言會讓各階段逾時，
         # 或把已下載的文件當成新檔。
         if re.search(r"[^\x00-\x7f]", self.page.title()):
-            raise SystemExit("網站介面不是英文：請在 Edge 視窗的 Profile 設定把語言改成 English 再重跑。")
+            raise SystemExit("網站介面不是英文：請在瀏覽器視窗的 Profile 設定把語言改成 English 再重跑。")
 
     def _capture(self, route):
         # 只取網址，改由 session 直接 GET。不能 abort：網站是讓 iframe 導向此網址，
@@ -209,6 +227,8 @@ class Site:
     def close(self):
         if self._hb:
             self._hb.close()
+        if self.ctx:
+            self.ctx.close()
 
     # ---------- 共用 ----------
     def get(self, url: str, label: str):
@@ -252,7 +272,7 @@ class Site:
         clean = re.sub(r"<script\b.*?</script>", "", html, flags=re.S | re.I)
         clean = re.sub(r"<head([^>]*)>", lambda m: f'<head{m.group(1)}><base href="{SERVLET}">', clean, count=1, flags=re.I)
         if self._hb is None:
-            self._hb = self.pw.chromium.launch(channel="msedge", headless=True)
+            self._hb = self.pw.chromium.launch(**self.browser.launch_kwargs(), headless=True)
             self._hc = self._hb.new_context(java_script_enabled=False)
             self._hc.route("**/*", self._asset)
         page = self._hc.new_page()
@@ -391,7 +411,7 @@ class Site:
                 with zipfile.ZipFile(io.BytesIO(data)) as z:
                     for m in z.infolist():
                         if not m.is_dir():
-                            s.record(f"taxfile|{year}|{m.filename}", f"稅務\\{label}", safe_name(m.filename), z.read(m),
+                            s.record(f"taxfile|{year}|{m.filename}", f"稅務/{label}", safe_name(m.filename), z.read(m),
                                      "Tax year ZIP 內容", year, "", name)
                 s.record(key, "稅務", name, data, "Tax year ZIP", year, "", "Download tax information")
             except SessionExpired:
@@ -633,7 +653,7 @@ class Site:
                     return self.html_to_pdf(html)
 
                 pdf = retry(gid, run)
-                (ROOT / "授予明細" / f"{gid}.pdf").unlink(missing_ok=True)
+                (s.root / "授予明細" / f"{gid}.pdf").unlink(missing_ok=True)
                 s.record(key, "授予明細", f"{gid}.pdf", pdf, "授予明細", "", "", "Portfolio / Awards")
             except SessionExpired:
                 raise
@@ -643,18 +663,19 @@ class Site:
 
 
 def main() -> int:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", default="docs,tax,plan,reports,grants")
     ap.add_argument("--refresh-grants", action="store_true")
     ap.add_argument("--home", help="ms-atwork home folder")
+    ap.add_argument("--browser", help="browser: edge, chrome, or executable path (default: $MS_BROWSER, else auto)")
     args = ap.parse_args()
-    global ROOT, LEDGER
     config.use_home(args.home)
-    ROOT = config.output_dir()
-    LEDGER = ROOT / ".download_state.json"
-    store = Store()
+    store = Store(config.output_dir())
+    from playwright.sync_api import sync_playwright
+
     with sync_playwright() as pw:
-        site = Site(pw, store)
+        site = Site(pw, store, args.browser)
         try:
             for st in args.stage.split(","):
                 log(f"== 階段 {st} ==")

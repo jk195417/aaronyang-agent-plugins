@@ -16,7 +16,7 @@ Aaron Yang 的 agent plugin。一個 marketplace，Claude Code 和 GitHub Copilo
 | `software-design` | `aaronyang-software-design` | 設計與審查系統、技術決策，明確權衡取捨：一套步驟，每個概念寫成可檢查的問題、違反徵兆與預設做法，需要時才載入 |
 | `gmail-tools` | `aaronyang-gmail-pdf-archive`、`aaronyang-gmail-filters`、`aaronyang-gmail-triage` | 從 Gmail 依月份歸檔對帳單、收據 PDF；用 TOML 檔管理 Gmail 篩選器（lint、套用到舊信、事後抽查）；巡檢收件匣。個人設定與資料放在 plugin 以外的 home 資料夾 |
 | `file-archiving` | `aaronyang-file-archiving` | 安全地歸檔個人文件：PARA 結構、比對雜湊再搬移、原始證據只增不改、年度資料夾、以 manifest 為正本。自己的資料夾地圖寫在該資料夾的 AGENTS.md |
-| `ms-atwork` | `aaronyang-ms-atwork-download` | 下載 Morgan Stanley at Work 的所有文件與報表（對帳單、交易確認、稅表、RSU/ESPP 報表、授予明細）並產生 manifest。需 Windows 與 Edge，登入由你自己完成 |
+| `ms-atwork` | `aaronyang-ms-atwork-download` | 下載 Morgan Stanley at Work 的所有文件與報表（對帳單、交易確認、稅表、RSU/ESPP 報表、授予明細）並產生 manifest。支援 macOS／Windows／Linux（Edge 或 Chrome），登入由你自己完成 |
 
 一個 plugin 放會一起安裝、一起修改的 skill：`knowledge-work` 是每台機器都用的一套工作方法；工具類 plugin 各有自己的設定、平台與使用對象。需要哪個裝哪個，每個都能單獨使用。`knowledge-work` 裡的 skill 有對方就互相引用，所以單獨複製某個 skill 資料夾到別處也能用。
 
@@ -70,7 +70,7 @@ Plugin 只有方法和程式；個人設定與資料都放在 plugin 以外，�
 |---|---|---|
 | `knowledge-work` | 知識庫與反省佇列在哪（例如 Notion 的資料庫） | 自己的 `~/.claude/CLAUDE.md`，例如「知識庫在 Notion『知識庫』頁」「反省佇列：Notion『反省佇列』資料庫」 |
 | `gmail-tools` | 自己的 Google Cloud OAuth 用戶端（每個人各自申請，免費，用 Personal 模式）、要抓的寄件人、PDF 密碼、匯出位置 | home 資料夾：plugin 設定 `home`，或環境變數 `GMAIL_TOOLS_HOME`，預設 `~/.config/gmail-tools`。OAuth 申請步驟見 [setup.md](plugins/gmail-tools/skills/aaronyang-gmail-pdf-archive/references/setup.md)；密碼自己填進 `.env` |
-| `ms-atwork` | 文件下載到哪（`.env` 的 `MS_OUTPUT_DIR`）、要抓的報表（`reports.toml`） | home 資料夾：plugin 設定 `home`，或 `MS_ATWORK_HOME`，預設 `~/.config/ms-atwork`。只支援 Windows＋Edge；網站介面語言要是英文；登入由你自己完成 |
+| `ms-atwork` | 文件下載到哪（`.env` 的 `MS_OUTPUT_DIR`）、要抓的報表（`reports.toml`） | home 資料夾：plugin 設定 `home`，或 `MS_ATWORK_HOME`，預設 `~/.config/ms-atwork`。支援 macOS／Windows／Linux（Edge 或 Chrome，選配 `MS_BROWSER`）；網站介面語言要是英文；登入由你自己完成 |
 | `file-archiving` | 你的資料夾地圖、命名格式 | 要整理的資料夾裡的 `AGENTS.md` 或 `CLAUDE.md` |
 
 設定環境變數：Windows 用 `setx GMAIL_TOOLS_HOME "D:\path"`（開新的終端機才生效）；Mac 在 `~/.zshrc` 加 `export GMAIL_TOOLS_HOME="$HOME/path"`。home 資料夾不要放在雲端同步資料夾裡（裡面有 token 與密碼）。
@@ -99,6 +99,7 @@ git clone https://github.com/jk195417/aaronyang-agent-plugins ~/code/aaronyang-a
 uv run tools/sync_manifests.py          # 重新產生後檢查
 uv run tools/sync_manifests.py --check  # 只檢查，有問題時以代碼 1 結束
 uv run tests/test_gmail_filters.py      # gmail-tools 的離線測試
+uv run tests/test_ms_atwork.py          # ms-atwork 的離線測試
 claude plugin validate .
 for p in plugins/*; do claude plugin validate "$p"; done
 ```

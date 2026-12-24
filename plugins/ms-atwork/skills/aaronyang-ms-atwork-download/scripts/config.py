@@ -63,7 +63,7 @@ def output_dir() -> Path:
     value = os.environ.get("MS_OUTPUT_DIR", "").strip()
     if not value:
         sys.exit(f"MS_OUTPUT_DIR is not set in {_home / '.env'}")
-    return Path(value)
+    return Path(value).expanduser()
 
 
 def load_reports() -> list[tuple[str, str]]:

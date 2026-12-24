@@ -1,62 +1,134 @@
-"""啟動/連接專用 Edge（持久化 profile，有畫面），供下載腳本以 CDP 附加。
+"""啟動專用瀏覽器（持久化 profile，有畫面），供下載腳本操作。
 
 登入一律由使用者在視窗內手動完成；本工具不讀取、不儲存帳密。
-CDP 埠只綁 127.0.0.1，跑完請關閉視窗。
+透過 Playwright 原生通道啟動本機 Edge 或 Chrome，跑完自動關閉，不開本機除錯埠。
 """
 from __future__ import annotations
 
 import os
-import subprocess
+import sys
 import time
-import urllib.request
+from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 
-CDP_PORT = 9333
-CDP_URL = f"http://127.0.0.1:{CDP_PORT}"
-PROFILE = Path(os.environ["LOCALAPPDATA"]) / "ms-atwork-profile"
 START_URL = "https://atwork.morganstanley.com"
 LOGGED_IN_MARK = "/solium/servlet/ui/"
-EDGE_CANDIDATES = [
-    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-]
+BROWSER_ENV = "MS_BROWSER"
+BROWSER_ALIASES = {
+    "edge": "msedge",
+    "msedge": "msedge",
+    "chrome": "chrome",
+}
+DEFAULT_CHANNELS = ("msedge", "chrome")
+_MISSING_HINTS = (
+    "not found",
+    "executable doesn't exist",
+    "failed to find",
+    "cannot find",
+    "enoent",
+)
 
 
-def cdp_alive() -> bool:
-    try:
-        with urllib.request.urlopen(f"{CDP_URL}/json/version", timeout=2) as r:
-            return r.status == 200
-    except OSError:
-        return False
+@dataclass(frozen=True)
+class BrowserSpec:
+    name: str
+    channel: str | None = None
+    executable_path: str | None = None
+
+    def launch_kwargs(self) -> dict[str, str]:
+        if self.channel is not None:
+            return {"channel": self.channel}
+        assert self.executable_path is not None
+        return {"executable_path": self.executable_path}
 
 
-def ensure_browser() -> None:
-    if cdp_alive():
-        return
-    exe = next((p for p in EDGE_CANDIDATES if Path(p).exists()), None)
-    if exe is None:
-        raise SystemExit("找不到 Microsoft Edge")
-    PROFILE.mkdir(parents=True, exist_ok=True)
-    subprocess.Popen(
-        [
-            exe,
-            f"--user-data-dir={PROFILE}",
-            f"--remote-debugging-port={CDP_PORT}",
-            "--remote-debugging-address=127.0.0.1",
-            "--no-first-run",
-            "--no-default-browser-check",
-            "--disable-features=msEdgeSidebarV2",
-            START_URL,
-        ],
-        creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+def candidate_specs(choice: str | None = None, env: Mapping[str, str] | None = None) -> list[BrowserSpec]:
+    """依命令列參數或 MS_BROWSER 決定要嘗試的瀏覽器清單（預設 Edge → Chrome）。"""
+    env_map = env if env is not None else os.environ
+    raw = (choice or env_map.get(BROWSER_ENV, "")).strip()
+    if not raw:
+        return [BrowserSpec(ch, channel=ch) for ch in DEFAULT_CHANNELS]
+    alias = BROWSER_ALIASES.get(raw.lower())
+    if alias:
+        return [BrowserSpec(alias, channel=alias)]
+    return [BrowserSpec("custom", executable_path=str(Path(raw).expanduser()))]
+
+
+def profile_dir(
+    browser_name: str,
+    *,
+    platform: str | None = None,
+    env: Mapping[str, str] | None = None,
+    home: Path | None = None,
+) -> Path:
+    """各 OS 專用、不進雲端同步的持久化 profile 目錄。"""
+    plat = platform or sys.platform
+    env_map = env if env is not None else os.environ
+    user_home = home if home is not None else Path.home()
+    if plat == "win32":
+        local = env_map.get("LOCALAPPDATA", "").strip()
+        base = Path(local) if local else user_home / "AppData" / "Local"
+        # 保留既有 Windows + Edge 的 profile 路徑，升級後無需重新建立 MFA 信任。
+        if browser_name == "msedge":
+            return base / "ms-atwork-profile"
+        return base / f"ms-atwork-profile-{browser_name}"
+    if plat == "darwin":
+        return user_home / "Library" / "Application Support" / "ms-atwork" / f"{browser_name}-profile"
+    xdg = env_map.get("XDG_DATA_HOME", "").strip()
+    base = Path(xdg).expanduser() if xdg else user_home / ".local" / "share"
+    return base / "ms-atwork" / f"{browser_name}-profile"
+
+
+def launch_args(browser_name: str) -> list[str]:
+    args = ["--disable-blink-features=AutomationControlled"]
+    if browser_name == "msedge":
+        args.append("--disable-features=msEdgeSidebarV2")
+    return args
+
+
+def _is_missing_browser_error(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return any(hint in msg for hint in _MISSING_HINTS)
+
+
+def open_browser(pw, choice: str | None = None):
+    """開啟持久化專用瀏覽器並導向登入頁，回傳 (context, BrowserSpec)。"""
+    specs = candidate_specs(choice)
+    last_missing: Exception | None = None
+    for spec in specs:
+        if spec.executable_path and not Path(spec.executable_path).exists():
+            raise SystemExit(
+                f"找不到指定的瀏覽器：{spec.executable_path}（可填 edge、chrome 或 Chromium 系執行檔路徑）"
+            )
+        pdir = profile_dir(spec.name)
+        pdir.mkdir(parents=True, exist_ok=True)
+        try:
+            ctx = pw.chromium.launch_persistent_context(
+                str(pdir),
+                **spec.launch_kwargs(),
+                headless=False,
+                no_viewport=True,
+                ignore_default_args=["--enable-automation"],
+                args=launch_args(spec.name),
+            )
+        except Exception as exc:  # noqa: BLE001
+            if len(specs) > 1 and _is_missing_browser_error(exc):
+                last_missing = exc
+                continue
+            raise
+        try:
+            page = ctx.pages[0] if ctx.pages else ctx.new_page()
+            if LOGGED_IN_MARK not in page.url and START_URL not in page.url:
+                page.goto(START_URL, wait_until="domcontentloaded", timeout=30_000)
+        except BaseException:
+            ctx.close()
+            raise
+        return ctx, spec
+    raise SystemExit(
+        "找不到可用的 Microsoft Edge 或 Google Chrome；請安裝其中之一，"
+        f"或用 --browser / {BROWSER_ENV} 指定 Chromium 系瀏覽器路徑。（最後錯誤：{last_missing}）"
     )
-    for _ in range(40):
-        if cdp_alive():
-            return
-        time.sleep(0.5)
-    raise SystemExit("Edge 的 CDP 埠沒有回應")
 
 
 def find_site_page(context):
@@ -75,11 +147,15 @@ def wait_for_login(context, timeout_s: int = 1800):
         if page is not None:
             return page
         if not announced:
-            print("請在開啟的 Edge 視窗手動登入 Morgan Stanley at Work（含 MFA）……", flush=True)
+            print("請在開啟的瀏覽器視窗手動登入 Morgan Stanley at Work（含 MFA）……", flush=True)
             announced = True
+        if not context.pages:
+            raise SystemExit("瀏覽器視窗已關閉，取消下載")
         # 不能用 time.sleep：sync API 要靠 Playwright 呼叫才會處理事件，否則 page.url 不會更新
-        if context.pages:
+        try:
             context.pages[0].wait_for_timeout(2000)
-        else:
-            time.sleep(2)
+        except Exception:  # noqa: BLE001
+            if not context.pages:
+                raise SystemExit("瀏覽器視窗已關閉，取消下載")
+            raise
     raise SystemExit("等待登入逾時")
