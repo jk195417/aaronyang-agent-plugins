@@ -16,7 +16,7 @@ Aaron Yang's agent plugins. One marketplace that both Claude Code and GitHub Cop
 | `software-design` | `aaronyang-software-design` | Design and review systems and tech decisions with explicit trade-offs: a step-by-step process, each concept written as a check with signs and defaults, loaded on demand |
 | `gmail-tools` | `aaronyang-gmail-pdf-archive`, `aaronyang-gmail-filters`, `aaronyang-gmail-triage` | Archive statement and receipt PDFs from Gmail by month; manage Gmail filters from a TOML file with lint, backfill and audit; triage the inbox. Personal settings and data stay in a home folder outside the plugin |
 | `file-archiving` | `aaronyang-file-archiving` | File personal documents safely: PARA structure, hash-verified moves, append-only evidence, yearly folders, manifests. Your own folder map stays in that folder's AGENTS.md |
-| `ms-atwork` | `aaronyang-ms-atwork-download` | Download every document and report from Morgan Stanley at Work (statements, confirmations, tax forms, RSU/ESPP reports, grant details) with a manifest. Windows + Edge; you sign in yourself |
+| `ms-atwork` | `aaronyang-ms-atwork-download` | Download every document and report from Morgan Stanley at Work (statements, confirmations, tax forms, RSU/ESPP reports, grant details) with a manifest. macOS / Windows / Linux with Edge or Chrome; you sign in yourself |
 
 A plugin holds skills that are installed and changed together: `knowledge-work` is one working method that every machine uses, while each tool plugin has its own setup, platform and audience. Install only what you need; each plugin works on its own. Skills inside `knowledge-work` use each other when present, so a single skill folder copied elsewhere still works on its own.
 
@@ -70,7 +70,7 @@ Plugins hold only the method and the code. Your settings and data live outside t
 |---|---|---|
 | `knowledge-work` | Where your knowledge base and reflection queue are (for example Notion databases) | Your own `~/.claude/CLAUDE.md`, for example "Knowledge base: the Notion page *Knowledge*" and "Reflection queue: the Notion database *Reflection queue*" |
 | `gmail-tools` | Your own Google Cloud OAuth client (one per person, free, Personal mode), the senders to collect, PDF passwords, the export folder | A home folder: the plugin's `home` setting, or `GMAIL_TOOLS_HOME`, default `~/.config/gmail-tools`. OAuth steps: [setup.md](plugins/gmail-tools/skills/aaronyang-gmail-pdf-archive/references/setup.md). Type passwords into `.env` yourself |
-| `ms-atwork` | Where documents go (`MS_OUTPUT_DIR` in `.env`) and which reports to fetch (`reports.toml`) | A home folder: the plugin's `home` setting, or `MS_ATWORK_HOME`, default `~/.config/ms-atwork`. Windows and Edge only; the site's UI language must be English; you sign in yourself |
+| `ms-atwork` | Where documents go (`MS_OUTPUT_DIR` in `.env`) and which reports to fetch (`reports.toml`) | A home folder: the plugin's `home` setting, or `MS_ATWORK_HOME`, default `~/.config/ms-atwork`. macOS, Windows, or Linux with Edge or Chrome (optional `MS_BROWSER`); the site's UI language must be English; you sign in yourself |
 | `file-archiving` | Your folder map and naming format | `AGENTS.md` or `CLAUDE.md` in the folder being organized |
 
 To set an environment variable: on Windows, `setx GMAIL_TOOLS_HOME "D:\path"` (takes effect in a new terminal); on Mac, add `export GMAIL_TOOLS_HOME="$HOME/path"` to `~/.zshrc`. Keep home folders out of cloud-synced folders, since they hold tokens and passwords.
@@ -99,6 +99,7 @@ Keep personal settings (knowledge-base location, communication habits, folder co
 uv run tools/sync_manifests.py          # regenerate, then check
 uv run tools/sync_manifests.py --check  # check only; exits 1 on any problem
 uv run tests/test_gmail_filters.py      # offline tests for gmail-tools
+uv run tests/test_ms_atwork.py          # offline tests for ms-atwork
 claude plugin validate .
 for p in plugins/*; do claude plugin validate "$p"; done
 ```
