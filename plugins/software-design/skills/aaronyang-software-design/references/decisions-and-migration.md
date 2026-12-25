@@ -24,4 +24,4 @@
 
 - Means here: before moving or renaming, pin current behavior with tests (or golden outputs); after the change, the same tests pass unchanged.
 - Check: what tells you behavior did not change?
-- Do: write characterization tests or save golden outputs first. Where the environment cannot run a part (missing models or hardware), move code without changing logic and have someone with that environment verify.
+- Do: write characterization tests or save golden outputs first (e.g. compare old and new outputs byte-for-byte or cell-for-cell on a temporary copy). Before moving scripts into a shared plugin or package, extract mutable or personal constants to declarative config (via AST rather than hand-copying) so data changes never require a code release. Where the environment cannot run a part (missing models or hardware), move code without changing logic and have someone with that environment verify.

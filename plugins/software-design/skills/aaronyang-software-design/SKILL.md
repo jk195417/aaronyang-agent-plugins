@@ -10,7 +10,7 @@ The always-on working principles (first principles, single source of truth, decl
 
 ## Process
 
-1. **Goal and bottleneck.** What must the system do, for whom, and what limits it now? A different split of the problem often makes the question unnecessary.
+1. **Goal and bottleneck.** What must the system do, for whom, and what limits it now? A different split of the problem often makes the question unnecessary. Before extending an existing mechanism, list its assumptions and check whether a current dependency or platform now handles it natively (test uncertain constraints with a short spike).
 2. **Boundaries.** Group what changes together and has one owner. Make dependencies point one way, toward the core. Treat a cycle in imports or document references as a missing owner, and extract that piece. Read [references/structure.md](references/structure.md).
 3. **Data and effects.** Find the single source of each fact and derive the rest. Make what people edit declarative data, computation pure functions, and side effects a thin shell. Wire dependencies at one composition root. Read [references/structure.md](references/structure.md).
 4. **Interfaces and contracts.** Use domain language, one job per interface, and domain types in and out. Results carry provenance. Files that cross a boundary are versioned APIs. Every implementation passes one contract test suite. Read [references/interfaces.md](references/interfaces.md) and, for SOLID checks, [references/solid.md](references/solid.md).
