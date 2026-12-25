@@ -1,6 +1,6 @@
 {
   "name": "software-design",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Design and review systems with explicit trade-offs: boundaries and dependency direction, single source of truth, functional core, domain interfaces and contracts, restraint (KISS, YAGNI, DRY), patterns only when they fit, supply-chain-aware dependencies, and incremental migration",
   "author": {
     "name": "Aaron Yang"
