@@ -13,6 +13,11 @@ The first download opens a browser and writes `token.json` (read-only `gmail.rea
 
 Every agent on the computer (Claude Code, Antigravity and others) uses the same home folder, so set up and sign in once per computer, not once per agent.
 
+**Do not use these instead:**
+
+- The OAuth device flow (sign in on another device with a code): [it does not support Gmail scopes](https://developers.google.com/identity/protocols/oauth2/limited-input-device). On a computer without a browser, sign in on one that has a browser.
+- An External project left in "Testing": [its tokens expire after 7 days](https://support.google.com/cloud/answer/15549945), so scheduled runs stop working every week.
+
 **Changing to another client or project:** a token keeps working with the client that issued it, so replacing `credentials.json` alone changes nothing. Rename the old `credentials.json`, `token.json` and `token_filters.json`, add the new `credentials.json`, then run each tool once to sign in. Delete the old project only after both work.
 
 ## 2. targets.toml
@@ -49,6 +54,16 @@ Copy `assets/env.example` to `<home>/.env`. Key `CARD` reads `PDF_PASSWORD_CARD`
 | `exported_to` | decrypt | Exported copy, if any |
 
 With an export path, decrypt also writes `targets.csv` there: one row per target, `name,status`, where status is `active` or `retired` (an entry commented out of `targets.toml`). Indexes read it instead of `targets.toml`.
+
+## 5. Running from more than one computer
+
+Each computer has its own `<home>/data/manifest.csv`. With an export path, `decrypt_pdfs.py` copies that local file over `<EXPORT_PATH>/manifest.csv` without merging, so a computer with an older manifest erases the rows another one added.
+
+Before a run on a computer that was not the last one used:
+
+1. Wait until the synced export folder is up to date.
+2. Compare the two manifests. If the local one has rows the exported one lacks, stop and ask the user; they need merging first.
+3. Otherwise copy `<EXPORT_PATH>/manifest.csv` over `<home>/data/manifest.csv`, then run the month as usual.
 
 ## Security
 
