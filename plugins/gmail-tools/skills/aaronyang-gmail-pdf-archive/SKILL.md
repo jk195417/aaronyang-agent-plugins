@@ -23,6 +23,8 @@ First-time setup (OAuth client, file formats): [references/setup.md](references/
 
 `--month` is the data month: `2026-09` fetches emails received in October 2026.
 
+If another computer also runs this archive, first bring its manifest over ([references/setup.md](references/setup.md), section 5); otherwise this run overwrites the newer exported one.
+
 1. `uv run scripts/download_pdfs.py --month YYYY-MM --dry-run` and show the user what will be downloaded.
 2. `uv run scripts/download_pdfs.py --month YYYY-MM`
 3. `uv run scripts/decrypt_pdfs.py --month YYYY-MM` (copies to `EXPORT_PATH/YYYY-MM` when set, with `manifest.csv` and `targets.csv` in `EXPORT_PATH`).

@@ -55,6 +55,16 @@ Copy `assets/env.example` to `<home>/.env`. Key `CARD` reads `PDF_PASSWORD_CARD`
 
 With an export path, decrypt also writes `targets.csv` there: one row per target, `name,status`, where status is `active` or `retired` (an entry commented out of `targets.toml`). Indexes read it instead of `targets.toml`.
 
+## 5. Running from more than one computer
+
+Each computer has its own `<home>/data/manifest.csv`. With an export path, `decrypt_pdfs.py` copies that local file over `<EXPORT_PATH>/manifest.csv` without merging, so a computer with an older manifest erases the rows another one added.
+
+Before a run on a computer that was not the last one used:
+
+1. Wait until the synced export folder is up to date.
+2. Compare the two manifests. If the local one has rows the exported one lacks, stop and ask the user; they need merging first.
+3. Otherwise copy `<EXPORT_PATH>/manifest.csv` over `<home>/data/manifest.csv`, then run the month as usual.
+
 ## Security
 
 - The home folder holds plain-text passwords and a token that reads the whole mailbox. Keep it out of synced or shared folders; revoke the token in your Google account if it leaks.
