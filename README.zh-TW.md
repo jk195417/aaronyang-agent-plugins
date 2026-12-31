@@ -13,6 +13,7 @@ Aaron Yang 的 agent plugin。一個 marketplace，Claude Code 和 GitHub Copilo
 | | `aaronyang-knowledge-notes` | 把知識 ingest 進自己的知識庫，照各自現有的架構寫 |
 | | `aaronyang-reflection` | 用 AAR 四問把教訓記進反省佇列，再批次 review：依影響、成本、等待時間排序，把每個教訓放到規則、skill、hook、筆記或原則 |
 | | `aaronyang-orchestrating` | 安排長時間的 agent 工作：一個 session 一個目標、判斷在這裡做或交給 subagent 或另開 session、岔題時保留可見的 stack、附來源標記的交接、session 收尾 |
+| | `aaronyang-fact-check` | 把說法標成事實、推論或不知道，逐項追查推論的來源，並更正受影響的結論 |
 | `software-design` | `aaronyang-software-design` | 設計與審查系統、技術決策，明確權衡取捨：一套步驟，每個概念寫成可檢查的問題、違反徵兆與預設做法，需要時才載入 |
 | `gmail-tools` | `aaronyang-gmail-pdf-archive`、`aaronyang-gmail-filters`、`aaronyang-gmail-triage` | 從 Gmail 依月份歸檔對帳單、收據 PDF；用 TOML 檔管理 Gmail 篩選器（lint、套用到舊信、事後抽查）；巡檢收件匣。個人設定與資料放在 plugin 以外的 home 資料夾 |
 | `file-archiving` | `aaronyang-file-archiving` | 安全地歸檔個人文件：PARA 結構、比對雜湊再搬移、原始證據只增不改、年度資料夾、以 manifest 為正本。自己的資料夾地圖寫在該資料夾的 AGENTS.md |
