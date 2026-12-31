@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "knowledge-work",
-  "version": "0.1.3",
-  "description": "A working method for knowledge work with agents: lean agent rules verified with evals, plain explanations, notes that follow your knowledge base, a reflection queue, and orchestrating long sessions",
+  "version": "0.2.0",
+  "description": "A working method for knowledge work with agents: lean agent rules verified with evals, plain explanations, notes that follow your knowledge base, a reflection queue, fact-checking, and orchestrating long sessions",
   "author": {
     "name": "Aaron Yang"
   },
@@ -17,6 +17,7 @@
     "notes",
     "reflection",
     "orchestration",
-    "handoff"
+    "handoff",
+    "fact-check"
   ]
 }

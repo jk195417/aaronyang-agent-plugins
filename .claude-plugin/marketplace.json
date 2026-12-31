@@ -8,7 +8,7 @@
     {
       "name": "knowledge-work",
       "source": "./plugins/knowledge-work",
-      "description": "A working method for knowledge work with agents: lean agent rules verified with evals, plain explanations, notes that follow your knowledge base, a reflection queue, and orchestrating long sessions"
+      "description": "A working method for knowledge work with agents: lean agent rules verified with evals, plain explanations, notes that follow your knowledge base, a reflection queue, fact-checking, and orchestrating long sessions"
     },
     {
       "name": "software-design",
